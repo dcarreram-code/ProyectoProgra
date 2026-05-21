@@ -14,6 +14,7 @@ using namespace std;
 
 void guardarIndiceClientes();
 void cargarClientes();
+void guardarHistorial();
 
 // ==========================================
 // CARPETA DONDE SE GUARDAN LOS ARCHIVOS
@@ -103,6 +104,7 @@ NodoCliente* cabeza = NULL;
 struct NodoPila {
 
     string id;
+    string fecha;   
     NodoPila* siguiente;
 };
 
@@ -312,11 +314,25 @@ NodoCliente* buscarCliente(string id) {
     return NULL;
 }
 
+
+
+void guardarHistorialArchivo(string id, string fecha) {
+
+    string ruta = obtenerRuta("historial_pagos.txt");
+
+    ofstream archivo(ruta.c_str(), ios::app);
+
+    if(!archivo.is_open()) return;
+
+    archivo << id << " | " << fecha << endl;
+
+    archivo.close();
+}
 // ==========================================
 // PILA
 // ==========================================
 
-void pushPila(string id) {
+void pushPila(string id, string fecha) {
 
     NodoPila* nuevo = new NodoPila();
 
@@ -324,7 +340,54 @@ void pushPila(string id) {
     nuevo->siguiente = cima;
 
     cima = nuevo;
+
+    guardarHistorialArchivo(id, fecha);
 }
+
+
+//==========================================0
+//CARGAR HISTORIAL
+//==========================================
+void cargarHistorial() {
+
+    string ruta = obtenerRuta("historial_pagos.txt");
+
+    ifstream archivo(ruta.c_str());
+
+    if(!archivo.is_open()) return;
+
+    string linea;
+
+    while(getline(archivo, linea)) {
+
+        if(linea.empty()) continue;
+
+        stringstream ss(linea);
+
+        string id, fecha;
+
+        getline(ss, id, '|');
+        getline(ss, fecha);
+
+        // limpiar espacios 
+        id.erase(0, id.find_first_not_of(" "));
+        fecha.erase(0, fecha.find_first_not_of(" "));
+
+        NodoPila* nuevo = new NodoPila();
+        nuevo->id = id;
+        nuevo->fecha = fecha;
+
+        nuevo->siguiente = cima;
+        cima = nuevo;
+    }
+
+    archivo.close();
+}
+
+
+
+
+
 
 void mostrarPila() {
 
@@ -340,7 +403,8 @@ void mostrarPila() {
 
     while(temp != NULL) {
 
-        cout << temp->id << endl;
+        cout << "ID: " << temp->id
+             << " | Fecha: " << temp->fecha << endl;
 
         temp = temp->siguiente;
     }
@@ -388,6 +452,11 @@ void mostrarCola() {
         temp = temp->siguiente;
     }
 }
+// ==========================================
+// Guardar Historial
+//===========================================
+
+
 
 // ==========================================
 // ELIMINAR PENDIENTE
@@ -815,7 +884,7 @@ void registrarPago() {
     eliminarPendiente(cliente.id);
 
     // 🔴 historial de pagos
-    pushPila(cliente.id);
+    pushPila(cliente.id, cliente.fechaPagoReal);
 
     cout << "\nPAGO REGISTRADO EXITOSAMENTE\n";
     cout << "Fecha de pago: " << cliente.fechaPagoReal << endl;
@@ -1214,8 +1283,7 @@ void cargarClientes() {
                 cliente.fechaLimitePago = linea.substr(linea.find(":") + 2);
 
             else if(linea.find("Fecha pago real: ") == 0)
-                cliente.fechaPagoReal =
-                    linea.substr(18);
+                cliente.fechaPagoReal = linea.substr(linea.find(":") + 2);
 
             else if(linea.find("Estado: ") == 0) {
 
@@ -1320,6 +1388,7 @@ int main() {
 
     crearCarpeta();
 	cargarClientes();
+	cargarHistorial();
 	actualizarCorrelativos();
     int opcion;
 
